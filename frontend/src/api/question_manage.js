@@ -21,6 +21,7 @@ export const addQuestions = (question, answer, tagIds) => {
     tag_ids: tagIds,
   });
 };
+
 export const deleteQuestions = (questionIds) => {
   return request.post("/delete_question", { question_ids: questionIds });
 };
