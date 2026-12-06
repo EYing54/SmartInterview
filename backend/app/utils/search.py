@@ -48,17 +48,24 @@ def apply_condition_search(
     Returns:
         追加搜索条件后的新的Query对象。
     """
+    # 先对传入的参数做类型判断
     if not isinstance(search_criteria, str) or not isinstance(search_keyword, str):
+        # python异常处理
         raise TypeError("搜索条件和关键词必须为字符串")
     search_criteria = search_criteria.strip()
     search_keyword = search_keyword.strip()
+    # 参数判空
+    # 都为空则返回袁术Query对象
     if not search_criteria and not search_keyword:
         return base_query
+    # 其余情况的异常处理
     if not search_criteria or not search_keyword:
         raise ValueError("使用函数时必须同时提供搜索条件和关键词")
     if search_criteria not in field_map:
         raise ValueError("无匹配的搜索条件")
+    # 从映射表里获取数据
     field, mode = field_map[search_criteria]
+    # 不同搜索条件的处理
     if mode == "exact":
         try:
             keyword_id = int(search_keyword)

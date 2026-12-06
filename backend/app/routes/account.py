@@ -1,7 +1,15 @@
 from app.models.class_management import ClassManagement
 from app.models.user import User
+
+# isort:split
 from app.utils.auth import role_required
 from app.utils.encrypt import encrypt_password
+from app.utils.search import (
+    STUDENT_FIELD_MAP,
+    apply_condition_search,
+)  # 导入公共搜索函数
+
+# isort:split
 from extensions import db
 from flask import Blueprint, jsonify, request
 
@@ -15,7 +23,9 @@ def get_student_list():
     data = request.json or {}
     page = data.get("page", 1)
     size = data.get("size", 20)
-    pagination = (
+    search_criteria = data.get("search_criteria", "")
+    search_keyword = data.get("search_keyword", "")
+    student_base_query = (
         db.session.query(
             User.user_id,
             User.username,
@@ -23,10 +33,16 @@ def get_student_list():
             User.real_name,
             ClassManagement.class_name,
         )
-        .filter_by(role=0, is_deleted=0)
+        .filter(User.role == 0, User.is_deleted == 0)
         .outerjoin(ClassManagement, ClassManagement.class_id == User.class_id)
-        .paginate(page=page, per_page=size, error_out=False)
     )
+    try:
+        student_query = apply_condition_search(
+            student_base_query, STUDENT_FIELD_MAP, search_criteria, search_keyword
+        )
+    except (ValueError, TypeError) as e:
+        return jsonify({"code": 400, "msg": str(e), "data": None}), 400
+    pagination = student_query.paginate(page=page, per_page=size, error_out=False)
     students = pagination.items
     result_list = []
     for i in students:

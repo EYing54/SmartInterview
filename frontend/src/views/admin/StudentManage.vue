@@ -101,12 +101,14 @@ const studentSearchOptions = [
   { value: "/class_name:" },
 ];
 
-//接收子组件传来的数据
+//接收子组件传来的数据,并进行查询
 const searchStudentCriteria = ref("");
 const searchStudentKeyword = ref("");
 const handleStudentSearch = (data) => {
   searchStudentCriteria.value = data.searchCriteria;
   searchStudentKeyword.value = data.searchKeyword;
+  currentPage.value = 1;
+  getStudents();
 };
 
 //删除选择的账号
