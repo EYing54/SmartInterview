@@ -104,6 +104,8 @@ const searchTeacherKeyword = ref("");
 const handleTeacherSearch = (data) => {
   searchTeacherCriteria.value = data.searchCriteria;
   searchTeacherKeyword.value = data.searchKeyword;
+  currentPage.value = 1;
+  getTeachers();
 };
 
 //删除选择的账号

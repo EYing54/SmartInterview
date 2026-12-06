@@ -6,8 +6,9 @@ from app.utils.auth import role_required
 from app.utils.encrypt import encrypt_password
 from app.utils.search import (
     STUDENT_FIELD_MAP,
+    TEACHER_FIELD_MAP,
     apply_condition_search,
-)  # 导入公共搜索函数
+)  # 导入公共搜索函数和字段映射表
 
 # isort:split
 from extensions import db
@@ -23,8 +24,10 @@ def get_student_list():
     data = request.json or {}
     page = data.get("page", 1)
     size = data.get("size", 20)
+    # 获取查询条件和关键词
     search_criteria = data.get("search_criteria", "")
     search_keyword = data.get("search_keyword", "")
+    # 准备初始的Query对象
     student_base_query = (
         db.session.query(
             User.user_id,
@@ -36,13 +39,18 @@ def get_student_list():
         .filter(User.role == 0, User.is_deleted == 0)
         .outerjoin(ClassManagement, ClassManagement.class_id == User.class_id)
     )
+    # 使用try&except获取函数产生的异常
     try:
+        # 调用公共搜索函数
         student_query = apply_condition_search(
             student_base_query, STUDENT_FIELD_MAP, search_criteria, search_keyword
         )
+    # 对从函数中捕获到的异常转为http响应并发送到前端
     except (ValueError, TypeError) as e:
         return jsonify({"code": 400, "msg": str(e), "data": None}), 400
+    # 对数据进行分页处理
     pagination = student_query.paginate(page=page, per_page=size, error_out=False)
+    # 从获取pagination对象中获取数据列表
     students = pagination.items
     result_list = []
     for i in students:
@@ -119,22 +127,31 @@ def reset_s_password():
 
 
 # 获取教师账号列表
+# 与获取学生账号列表的处理相同
 @account_bp.route("/get_teacher_list", methods=["POST"])
 @role_required(2)
 def get_teacher_list():
     data = request.json or {}
     page = data.get("page", 1)
     size = data.get("size", 20)
-    pagination = (
-        db.session.query(
-            User.user_id,
-            User.username,
-            User.nickname,
-            User.real_name,
+    search_criteria = data.get("search_criteria", "")
+    search_keyword = data.get("search_keyword", "")
+    # 准备初始的Query对象
+    teacher_base_query = db.session.query(
+        User.user_id,
+        User.username,
+        User.nickname,
+        User.real_name,
+    ).filter(User.role == 1, User.is_deleted == 0)
+
+    try:
+        teacher_query = apply_condition_search(
+            teacher_base_query, TEACHER_FIELD_MAP, search_criteria, search_keyword
         )
-        .filter_by(role=1, is_deleted=0)
-        .paginate(page=page, per_page=size, error_out=False)
-    )
+    except (ValueError, TypeError) as e:
+        return jsonify({"code": 400, "msg": str(e), "data": None}), 400
+
+    pagination = teacher_query.paginate(page=page, per_page=size, error_out=False)
     teachers = pagination.items
     result_list = []
     for i in teachers:
