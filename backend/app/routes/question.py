@@ -2,9 +2,12 @@ from datetime import datetime
 
 from app.models.question import QuestionBank, QuestionTagRelation, TagPool
 from app.utils.auth import role_required
+from app.utils.search import QUESTION_FIELD_MAP, apply_condition_search
+
+# isort:split
 from extensions import db
 from flask import Blueprint, jsonify, request
-from sqlalchemy import func
+from sqlalchemy import and_, func
 from sqlalchemy.exc import SQLAlchemyError
 
 question_bp = Blueprint("question", __name__)
@@ -17,21 +20,48 @@ def get_questions():
     data = request.json or {}
     page = data.get("page", 1)
     size = data.get("size", 20)
-    pagination = QuestionBank.query.filter_by(is_deleted=0).paginate(
-        page=page, per_page=size, error_out=False
+    search_criteria = data.get("search_criteria", "")
+    search_keyword = data.get("search_keyword", "")
+
+    question_base_query = (
+        QuestionBank.query.filter(QuestionBank.is_deleted == 0)
+        .outerjoin(
+            QuestionTagRelation,
+            QuestionBank.question_id == QuestionTagRelation.question_id,
+        )
+        .outerjoin(
+            TagPool,
+            # 使用and_()组合JOIN的ON条件，限制只关联有效标签
+            and_(QuestionTagRelation.tag_id == TagPool.tag_id, TagPool.is_deleted == 0),
+        )
+        .distinct()  # 使用.distinct()去除查询结果中的重复数据记录
     )
-    questions = pagination.items  # 查询数据库中的所有题目
+
+    try:
+        question_query = apply_condition_search(
+            question_base_query, QUESTION_FIELD_MAP, search_criteria, search_keyword
+        )
+    except (ValueError, TypeError) as e:
+        return jsonify({"code": 400, "msg": str(e), "data": None}), 400
+
+    pagination = question_query.paginate(page=page, per_page=size, error_out=False)
+    questions = pagination.items  # 获取数据库中的题目列表
     question_ids = [i.question_id for i in questions]  # 列表推导式，返回的是一个列表
+
+    # 获取可用的tag
     tags = (
         db.session.query(QuestionTagRelation.question_id, TagPool.tag_name)
         .join(TagPool, TagPool.tag_id == QuestionTagRelation.tag_id)
-        .filter(QuestionTagRelation.question_id.in_(question_ids))
+        .filter(
+            QuestionTagRelation.question_id.in_(question_ids), TagPool.is_deleted == 0
+        )
         .all()
     )
     tag_map = {}
     for i in tags:
         # 某个键不存在时，自动创建一个默认值，同时也会返回这个默认值（可以直接调用append）
         tag_map.setdefault(i.question_id, []).append(i.tag_name)
+
     result_list = []
     for i in questions:
         i_dict = {
@@ -42,13 +72,14 @@ def get_questions():
             "question_tags": tag_map.get(i.question_id, []),
         }
         result_list.append(i_dict)  # 将循环中的每一次查到题目的添加到列表中
+    # 返回json数据至前端
     return jsonify(
         {
             "code": 200,
             "msg": "题目查询成功！",
             "data": {"total": pagination.total, "list": result_list},
         }
-    )  # 返回json数据至前端
+    )
 
 
 # 添加新的题目

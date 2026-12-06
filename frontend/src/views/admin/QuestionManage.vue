@@ -254,6 +254,8 @@ const searchQuestionKeyword = ref("");
 const handleQuestionSearch = (data) => {
   searchQuestionCriteria.value = data.searchCriteria;
   searchQuestionKeyword.value = data.searchKeyword;
+  currentPage.value = 1;
+  getQuestions();
 };
 
 //获取当前可用的标签
