@@ -17,6 +17,58 @@ from flask import Blueprint, jsonify, request
 account_bp = Blueprint("account", __name__)
 
 
+# 新增账号
+@account_bp.route("/add_account", methods=["POST"])
+@role_required(2)
+def add_account():
+    data = request.json or {}
+    account_role = data.get("role")
+    users = data.get("user")
+
+    if account_role is None or not users:
+        return jsonify(
+            {"code": 400, "msg": "请求失败，缺少必要参数！", "data": None}
+        ), 400
+
+    if type(account_role) is not int or account_role not in [0, 1]:
+        return jsonify(
+            {"code": 400, "msg": "创建账号的角色必须为整数0或1！", "data": None}
+        ), 400
+
+    if not isinstance(users, list):
+        return jsonify(
+            {"code": 400, "msg": "用户数据必须为列表类型！", "data": None}
+        ), 400
+
+    usernames = []
+    for user in users:
+        # 先判断前端传来的user对象是否是字典
+        if not isinstance(user, dict):
+            return jsonify(
+                {"code": 400, "msg": "user对象必须为字典！", "data": None}
+            ), 400
+        username = user.get("username")
+        if not isinstance(username, str):
+            return jsonify(
+                {"code": 400, "msg": "账号的用户名必须为字符串！", "data": None}
+            ), 400
+        username = username.strip()
+        if not username:
+            return jsonify(
+                {"code": 400, "msg": "账号的用户名不得为空！", "data": None}
+            ), 400
+        if len(username) > 20:
+            return jsonify(
+                {"code": 400, "msg": "用户名的长度不得超过20！", "data": None}
+            ), 400
+        usernames.append(username)
+    unique_usernames = set(usernames)
+    if len(unique_usernames) != len(usernames):
+        return jsonify(
+            {"code": 400, "msg": "提交的用户名数据重复！", "data": None}
+        ), 400
+
+
 # 获取学生账号列表
 @account_bp.route("/get_student_list", methods=["POST"])
 @role_required(2)

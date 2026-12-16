@@ -55,7 +55,7 @@ def apply_condition_search(
     search_criteria = search_criteria.strip()
     search_keyword = search_keyword.strip()
     # 参数判空
-    # 都为空则返回袁术Query对象
+    # 都为空则返回原Query对象
     if not search_criteria and not search_keyword:
         return base_query
     # 其余情况的异常处理

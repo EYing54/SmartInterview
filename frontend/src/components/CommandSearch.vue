@@ -6,6 +6,7 @@
       :fetch-suggestions="fetchSuggestions"
       :prefix-icon="Search"
       :highlight-first-item="true"
+      :show-arrow="false"
       @focus="handleFocus"
       @blur="isFocused = false"
     />
@@ -35,7 +36,8 @@ const handleFocus = () => {
 
 //cb是一个函数，可以将匹配到的建议callback给autocomplete输入框
 const fetchSuggestions = (queryString, cb) => {
-  if (queryString.includes(":")) {
+  // 输入"/"显示下拉列表，直至输入":"后取消显示下拉列表
+  if (!queryString.startsWith("/") || queryString.includes(":")) {
     cb([]);
     return;
   }
