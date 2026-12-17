@@ -3,6 +3,7 @@ from app.models.user import User
 
 # isort:split
 from app.utils.auth import role_required
+from app.utils.create_account import create_account
 from app.utils.encrypt import encrypt_password
 from app.utils.search import (
     STUDENT_FIELD_MAP,
@@ -13,6 +14,7 @@ from app.utils.search import (
 # isort:split
 from extensions import db
 from flask import Blueprint, jsonify, request
+from sqlalchemy.exc import SQLAlchemyError
 
 account_bp = Blueprint("account", __name__)
 
@@ -25,48 +27,91 @@ def add_account():
     account_role = data.get("role")
     users = data.get("user")
 
+    # 先对前端传来的数据做判空以及数据类型的校验
+    # 判空
     if account_role is None or not users:
         return jsonify(
             {"code": 400, "msg": "请求失败，缺少必要参数！", "data": None}
         ), 400
-
+    # 数据类型校验
     if type(account_role) is not int or account_role not in [0, 1]:
         return jsonify(
             {"code": 400, "msg": "创建账号的角色必须为整数0或1！", "data": None}
         ), 400
-
     if not isinstance(users, list):
         return jsonify(
             {"code": 400, "msg": "用户数据必须为列表类型！", "data": None}
         ), 400
 
+    # 提取数据
     usernames = []
+    validated_users = []
     for user in users:
         # 先判断前端传来的user对象是否是字典
         if not isinstance(user, dict):
             return jsonify(
                 {"code": 400, "msg": "user对象必须为字典！", "data": None}
             ), 400
+        # 提取数据后做校验
         username = user.get("username")
-        if not isinstance(username, str):
+        real_name = user.get("real_name")
+        if not isinstance(username, str) or not isinstance(real_name, str):
             return jsonify(
-                {"code": 400, "msg": "账号的用户名必须为字符串！", "data": None}
+                {
+                    "code": 400,
+                    "msg": "账号的用户名和真实姓名必须为字符串！",
+                    "data": None,
+                }
             ), 400
+
         username = username.strip()
-        if not username:
+        real_name = real_name.strip()
+        if not username or not real_name:
             return jsonify(
-                {"code": 400, "msg": "账号的用户名不得为空！", "data": None}
+                {"code": 400, "msg": "账号的用户名和真实姓名不得为空！", "data": None}
             ), 400
         if len(username) > 20:
             return jsonify(
                 {"code": 400, "msg": "用户名的长度不得超过20！", "data": None}
             ), 400
+        if len(real_name) > 30:
+            return jsonify(
+                {"code": 400, "msg": "真实姓名的长度不得超过30", "data": None}
+            ), 400
         usernames.append(username)
+        validated_users.append({"username": username, "real_name": real_name})
     unique_usernames = set(usernames)
     if len(unique_usernames) != len(usernames):
         return jsonify(
-            {"code": 400, "msg": "提交的用户名数据重复！", "data": None}
+            {"code": 400, "msg": "新增数据中存在重复用户名！", "data": None}
         ), 400
+
+    # 查询数据库中是否有重复数据
+    try:
+        duplicated_users = User.query.filter(User.username.in_(usernames)).first()
+        if duplicated_users:
+            return jsonify(
+                {"code": 409, "msg": "新增用户名与数据库中的数据重复！", "data": None}
+            ), 409
+
+        # 调用公共创建函数获得新的User对象并添加到数据库
+        for user in validated_users:
+            new_user = create_account(
+                user.get("username"), user.get("real_name"), account_role
+            )
+            db.session.add(new_user)
+        db.session.commit()
+        return jsonify(
+            {
+                "code": 200,
+                "msg": f"成功创建{len(validated_users)}个新账号！",
+                "data": None,
+            }
+        )
+    except (SQLAlchemyError, RuntimeError) as e:
+        print(e)
+        db.session.rollback()
+        return jsonify({"code": 500, "msg": "账号创建失败！", "data": None}), 500
 
 
 # 获取学生账号列表
