@@ -52,11 +52,11 @@
 <script setup>
 import {
   getTeacherList,
-  deleteAccount,
-  resetAccount,
-} from "../../api/teacher_manage";
+  deleteTeacherAccount,
+  resetTeacherAccount,
+} from "../../api/account_manage.js";
 import { ref, onMounted } from "vue";
-import { Delete, Plus, Refresh, Search } from "@element-plus/icons-vue";
+import { Delete, Plus, Refresh } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import CommandSearch from "../../components/CommandSearch.vue";
 
@@ -121,7 +121,7 @@ const handleDelete = async () => {
       confirmButtonText: "确定",
       cancelButtonText: "取消",
     });
-    const res = await deleteAccount(selectedUsersId);
+    const res = await deleteTeacherAccount(selectedUsersId);
     if (res.data.code == 200) {
       ElMessage.success(res.data.msg);
     }
@@ -149,7 +149,7 @@ const handleReset = async () => {
       confirmButtonText: "确定",
       cancelButtonText: "取消",
     });
-    const res = await resetAccount(selectedUsersId);
+    const res = await resetTeacherAccount(selectedUsersId);
     if (res.data.code == 200) {
       ElMessage.success(res.data.msg);
     }

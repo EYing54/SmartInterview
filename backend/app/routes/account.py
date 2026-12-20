@@ -20,12 +20,12 @@ account_bp = Blueprint("account", __name__)
 
 
 # 新增账号
-@account_bp.route("/add_account", methods=["POST"])
+@account_bp.route("/add_accounts", methods=["POST"])
 @role_required(2)
 def add_account():
     data = request.json or {}
     account_role = data.get("role")
-    users = data.get("user")
+    users = data.get("users")
 
     # 先对前端传来的数据做判空以及数据类型的校验
     # 判空
