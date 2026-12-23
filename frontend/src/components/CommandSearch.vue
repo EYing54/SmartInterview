@@ -23,10 +23,10 @@ import { ref } from "vue";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 
-//定义发给父组件的emit事件
-const emit = defineEmits(["search"]);
 //定义props，通过props接收父组件提供的搜索条件
 const props = defineProps({ suggestions: Array });
+//定义发给父组件的emit事件
+const emit = defineEmits(["search"]);
 
 // 焦点事件绑定输入框获得焦点
 const isFocused = ref(false);
