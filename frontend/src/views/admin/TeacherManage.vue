@@ -12,7 +12,9 @@
           @search="handleTeacherSearch"
         />
 
-        <el-button plain type="primary" :icon="Plus"> 新增数据 </el-button>
+        <el-button plain type="primary" :icon="Plus" @click="handleAddAccounts">
+          新增数据
+        </el-button>
         <el-button plain type="warning" :icon="Refresh" @click="handleReset">
           重置密码
         </el-button>
@@ -21,6 +23,11 @@
         </el-button>
       </div>
     </div>
+
+    <AddAccountDialog
+      :visible="dialogVisible"
+      @dialog-closed="dialogVisible = false"
+    />
 
     <el-table
       :data="teacherList"
@@ -59,6 +66,7 @@ import { ref, onMounted } from "vue";
 import { Delete, Plus, Refresh } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import CommandSearch from "../../components/CommandSearch.vue";
+import AddAccountDialog from "../../components/AddAccountDialog.vue";
 
 // 获取教师列表
 const teacherList = ref([]);
@@ -106,6 +114,11 @@ const handleTeacherSearch = (data) => {
   searchTeacherKeyword.value = data.searchKeyword;
   currentPage.value = 1;
   getTeachers();
+};
+
+const dialogVisible = ref(false);
+const handleAddAccounts = () => {
+  dialogVisible.value = true;
 };
 
 //删除选择的账号

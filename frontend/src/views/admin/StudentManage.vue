@@ -13,7 +13,7 @@
           @search="handleStudentSearch"
         />
 
-        <el-button plain type="primary" :icon="Plus" @click="handleAddANewData">
+        <el-button plain type="primary" :icon="Plus" @click="handleAddAccounts">
           新增数据
         </el-button>
         <el-button plain type="warning" :icon="Refresh" @click="handleReset">
@@ -122,7 +122,7 @@ const handleStudentSearch = (data) => {
 
 const dialogVisible = ref(false);
 //新增账号
-const handleAddANewData = () => {
+const handleAddAccounts = () => {
   dialogVisible.value = true;
 };
 
